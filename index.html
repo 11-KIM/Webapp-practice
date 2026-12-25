@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 연차</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151d);--ink:light-dark(#16202e,#edf1f7);--soft:light-dark(#5a6675,#a3afbf);--line:light-dark(#dfe5ec,#2a3442);--off:light-dark(#f4f6f9,#171e29);--red:light-dark(#cf2436,#ff8088);--sun:light-dark(#ffe98a,#574a12);--a:#1d5fd1;--ai:#fff;--b:#ff9a3d;--bi:#2b1400;--at:light-dark(#d9e6ff,#1c3a70);--bt:light-dark(#ffe3c8,#6b3a0c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:-3px}
+h1,h2,.num{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;line-height:1.05;margin:0}
+.w{max-width:960px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+[hidden]{display:none!important}
+#setup{padding-block:28px 80px;max-width:640px}
+#setup h1{font-size:34px}#setup h2{font-size:22px;margin-top:28px}
+#setup ol{padding-left:22px;margin:10px 0}#setup li{margin-block:6px}
+#setup pre{background:var(--off);padding:12px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.45;margin:10px 0}
+#setup label{display:block;font-weight:700;margin-top:14px}
+#setup input{width:100%;height:48px;font:inherit;font-size:16px;padding-inline:12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:4px}
+#setup input:focus-visible{outline:3px solid var(--a);outline-offset:-2px}
+.btn{min-height:48px;padding-inline:20px;border-radius:8px;background:var(--a);color:var(--ai);font-weight:700}
+.btn.sub{background:var(--off);color:var(--ink)}
+#err{color:var(--red);min-height:1.5em;margin:10px 0}
+</style>
+<section class="w" id="setup" hidden>
+<h1>우리 연차 시작하기</h1>
+<p>처음 한 번만 설정하면 돼요. 이미 받은 링크가 있다면 그 링크로 열어 주세요.</p>
+<h2>데이터베이스 규칙</h2>
+<p>Firebase의 Realtime Database에서 <b>규칙</b> 탭을 열고, 있던 내용을 모두 지운 뒤 아래를 붙여넣고 <b>게시</b>를 누르세요.</p>
+<pre id="rules">{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "$room.length >= 24",
+        ".write": "$room.length >= 24"
+      }
+    }
+  }
+}</pre>
+<button class="btn sub" id="cprules">규칙 복사</button>
+<h2>둘의 달력 만들기</h2>
+<form id="form">
+<label for="f-db">데이터베이스 주소</label><input id="f-db" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://….firebasedatabase.app" required>
+<label for="f-a">내 이름</label><input id="f-a" maxlength="8" autocomplete="off" required>
+<label for="f-b">배우자 이름</label><input id="f-b" maxlength="8" autocomplete="off" required>
+<p id="err" role="alert"></p>
+<button class="btn" id="f-go">달력 만들기</button>
+</form>
+</section>
+<div id="app" hidden>
+<style>
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-block:14px 10px}
+.top h1{font-size:28px}.top p{margin:0;font-size:14px;color:var(--soft);text-align:right}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.who button{text-align:left;padding:14px 16px 16px;background:var(--at);color:var(--ink)}
+.who button+button{background:var(--bt)}
+.who button[aria-pressed=true]{background:var(--a);color:var(--ai)}
+.who button+button[aria-pressed=true]{background:var(--b);color:var(--bi)}
+.who span{display:block}
+.who .nm{font-weight:700;font-size:16px}
+.who .num{white-space:nowrap;font-size:clamp(44px,13vw,76px);margin-block:4px 8px}
+.who .num small{font-size:.36em;margin-left:.15em}
+.who .bar{display:flex;height:8px;background:color-mix(in srgb,currentColor 22%,transparent)}
+.who .bar i{background:currentColor}.who .bar i+i{opacity:.5}
+.who .sub{font-size:14px;margin-top:6px}
+@media(min-width:960px){.who button:first-child{padding-left:calc(50vw - 464px)}.who button+button{padding-right:calc(50vw - 464px)}}
+</style>
+<header class="w top"><h1>우리 연차</h1><p id="st" role="status">불러오는 중</p></header>
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:12px}
+.tabs button{min-height:46px;border-radius:8px;background:var(--off);font-weight:700;color:var(--soft)}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.day{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.day>p{grid-column:1/-1;margin:0;background:var(--ink);color:var(--bg);padding:8px 16px;font-weight:700}
+.day div{padding:14px 16px 18px;background:var(--off);min-height:112px}
+.day div+div{border-left:2px solid var(--bg)}
+.day .a{background:var(--a);color:var(--ai)}.day .b{background:var(--b);color:var(--bi)}.day .ab{background:var(--sun);color:var(--ink)}
+.day span{display:block;font-weight:700}.day .num{font-size:clamp(34px,10vw,60px);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:960px){.day>p,.day div:nth-of-type(1){padding-left:calc(50vw - 464px)}}
+.wk{list-style:none;margin:0;padding-block:0 8px}
+.wk li{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding-block:12px;border-top:1px solid var(--line)}
+.wk .dt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-weight:700}
+.wk .dt em{font-style:normal;font-size:14px;border-radius:4px;padding:1px 8px;background:var(--at)}.wk .dt em.b{background:var(--bt)}
+.wk .dt i{font-style:normal;color:var(--red);font-weight:500;font-size:15px}
+.wk .now{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px}
+.wk fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.wk legend{padding:0;font-size:14px;color:var(--soft);margin-bottom:3px}
+.wk button{min-height:46px;border-radius:6px;background:var(--off);font-size:15px;font-weight:700;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wk [data-v=a][aria-pressed=true]{background:var(--a);color:var(--ai)}.wk [data-v=b][aria-pressed=true]{background:var(--b);color:var(--bi)}.wk [data-v=ab][aria-pressed=true]{background:var(--sun)}
+@media(min-width:760px){.wk li{grid-template-columns:210px repeat(2,minmax(0,1fr))}.wk .dt{grid-column:auto;align-content:center}.wk .rest{grid-column:1/-1}}
+.fill{padding-bottom:110px}.fill p{margin:10px 0 0;font-size:14px;color:var(--soft)}
+</style>
+<nav class="w tabs" id="tabs" aria-label="화면 고르기"><button data-t="ride">등하원</button><button data-t="leave">연차</button></nav>
+<main id="v-ride" hidden>
+<section class="day" id="day" aria-live="polite"></section>
+<div class="w nav"><h2 id="wt"></h2><button id="wnow">이번 주</button>
+<button id="wp" aria-label="지난주"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></button>
+<button id="wn" aria-label="다음 주"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 4l8 8-8 8"/></svg></button></div>
+<ul class="w wk" id="wk"></ul>
+<div class="w fill"><button class="btn sub" id="same">지난주와 똑같이 채우기</button><p>이름이나 ‘같이’를 누르면 바로 저장되고, 다시 누르면 지워져요.</p></div>
+</main>
+<div id="v-leave" hidden>
+<section class="who" id="who" aria-label="등록할 사람"></section>
+
+<style>
+.pick{background:var(--a);color:var(--ai);padding-block:10px 12px}
+[data-who=b] .pick{background:var(--b);color:var(--bi)}
+.kinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.kinds button{min-height:46px;border:2px solid currentColor;border-radius:8px;font-size:15px;font-weight:700;letter-spacing:-.04em;line-height:1.15}
+.kinds small{display:block;font-size:13px;font-weight:500}
+.kinds button[aria-pressed=true]{background:var(--ai);color:var(--a);border-color:var(--ai)}
+[data-who=b] .kinds button[aria-pressed=true]{background:var(--bi);color:var(--b);border-color:var(--bi)}
+.pick p{margin:8px 0 0;font-size:14px}
+</style>
+<section class="pick"><div class="w"><div class="kinds" id="kinds" role="group" aria-label="연차 종류"></div><p>종류를 고르고 날짜를 누르면 등록돼요. 다시 누르면 취소돼요.</p></div></section>
+
+<style>
+.nav{display:flex;align-items:center;gap:4px;padding-block:12px 6px}
+.nav h2{font-size:28px;flex:1}
+.nav button{min-width:44px;height:44px;border-radius:8px;font-weight:700}
+@media(hover:hover){.nav button:hover,.cal button:hover{background:var(--off)}}
+.nav svg{width:22px;display:block;margin:auto}
+.dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow span{text-align:center;font-size:13px;color:var(--soft);padding-block:4px}
+.dow span:first-child{color:var(--red)}
+.calw{padding-inline:max(0px,min(16px,calc((100vw - 480px)/2)))}
+.cal{border-top:1px solid var(--line)}
+.cal button,.cal>i{min-height:78px;border-bottom:1px solid var(--line)}
+.cal button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:4px 2px 3px;text-align:center}
+.cal .x{background:var(--off);color:var(--soft)}
+.cal .h .n,.cal .sun .n{color:var(--red)}
+.cal .both{background:var(--sun)}
+.cal .n{font-size:15px;line-height:22px;display:flex;justify-content:center;gap:4px}
+.cal .now .n b{background:var(--ink);color:var(--bg);border-radius:11px;min-width:26px}
+.cal .hn{font-size:12px;line-height:14px;letter-spacing:-.06em;color:var(--red);white-space:nowrap;overflow:hidden}
+.m{display:block;font-size:13px;line-height:17px;letter-spacing:-.06em;font-weight:700;border-radius:3px;overflow:hidden;white-space:nowrap;background:var(--at)}
+.m.b{background:var(--bt)}
+.m u{display:block;height:4px;position:relative;text-decoration:none}
+.m s{position:absolute;inset-block:0;background:light-dark(var(--a),#78a8ff)}
+.m.b s{background:var(--b)}
+@media(min-width:700px){.cal button,.cal>i{min-height:92px}.cal button{padding-inline:5px}.m,.cal .hn{letter-spacing:0}}
+</style>
+<main>
+<div class="w nav"><h2 id="mt" aria-live="polite"></h2><button id="now">오늘</button>
+<button id="pv" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></button>
+<button id="nx" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 4l8 8-8 8"/></svg></button></div>
+<div class="w calw"><div class="dow" aria-hidden="true"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div><div class="cal" id="cal"></div></div>
+
+<style>
+.log{padding-block:32px 110px}
+.log h2{font-size:28px}.log>p{margin:6px 0 14px;color:var(--soft);font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:24px 40px;align-items:start}
+.log h3{font-size:16px;margin:0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.log ul{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 52px;gap:8px;align-items:center;border-bottom:1px solid var(--line);min-height:48px;font-size:15px}
+.log li b{padding:1px 8px;border-radius:4px;background:var(--a);color:var(--ai);font-size:14px}
+.log li b.b{background:var(--b);color:var(--bi)}
+.log li button{height:44px;color:var(--soft);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.log .none{color:var(--soft);font-size:15px;margin:12px 0}
+#toast{position:fixed;inset-inline:0;bottom:max(16px,env(safe-area-inset-bottom));margin:auto;width:min(calc(100% - 24px),460px);background:var(--ink);color:var(--bg);border-radius:10px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;min-height:52px;font-size:15px;line-height:1.35}
+#toast[hidden]{display:none}#toast span{flex:1;padding-block:6px}
+#toast button{height:44px;padding-inline:12px;font-weight:700;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+</style>
+<section class="w log"><h2 id="lt"></h2><p id="ls"></p><div class="cols"><div><h3>예정</h3><div id="lp"></div></div><div><h3>사용함</h3><div id="lu"></div></div></div>
+<p style="margin-top:32px"><button class="btn" id="share">달력 링크 보내기</button></p>
+<p>링크를 가진 사람은 로그인 없이 보고 고칠 수 있어요. 둘만 간직해 주세요.</p></section>
+</main>
+</div>
+</div>
+<div id="toast" role="status" hidden><span></span><button id="undo">되돌리기</button></div>
+
+<script>
+{
+// ---- 설정: 연차 개수와 시작 연도 (이름은 데이터베이스에서 읽어요) ----
+const NAMES={a:'나',b:'배우자'}, START='2027-01', BASE=12, SUMMER=4, TOTAL=BASE+SUMMER;
+// 양: 며칠치인지, 칸: 하루 막대에서 [시작%, 너비%], 쪽: 오전/오후
+const K={'연차':{v:1,at:[0,100],s:''},'전반차':{v:.5,at:[0,50],s:'전'},'후반차':{v:.5,at:[50,50],s:'후'},'전반반차':{v:.25,at:[0,25],s:'전'},'후반반차':{v:.25,at:[75,25],s:'후'}};
+const SHORT={'연차':'연차','전반차':'전반','후반차':'후반','전반반차':'전반반','후반반차':'후반반'};
+
+/*LOGIC*/
+const p2=n=>String(n).padStart(2,'0'), ds=(y,m,d)=>`${y}-${p2(m)}-${p2(d)}`;
+const dow=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).getDay()};
+const add=(s,n)=>{const[y,m,d]=s.split('-').map(Number),t=new Date(y,m-1,d+n);return ds(t.getFullYear(),t.getMonth()+1,t.getDate())};
+const hc={};
+// 공휴일: 양력 고정일 + 음력(설, 부처님오신날, 추석) + 대체공휴일 규칙. 선거일은 정해진 것만, 임시공휴일은 없음
+function holidays(y){
+  if(hc[y])return hc[y];
+  const base=[];const put=(d,n,r)=>base.push([d,n,r]);
+  [['01-01','신정',0],['03-01','삼일절',2],['05-01','노동절',2],['05-05','어린이날',2],['06-06','현충일',0],['07-17','제헌절',2],['08-15','광복절',2],['10-03','개천절',2],['10-09','한글날',2],['12-25','성탄절',2]].forEach(([d,n,r])=>put(y+'-'+d,n,r));
+  if(y===2028)put('2028-04-12','국회의원선거',0);
+  try{
+    const f=new Intl.DateTimeFormat('en-u-ca-dangi',{month:'numeric',day:'numeric',timeZone:'UTC'});
+    for(let t=Date.UTC(y,0,15);t<Date.UTC(y,10,1);t+=864e5){
+      const q=f.formatToParts(t),g=k=>q.find(z=>z.type===k)?.value,md=g('month')+'/'+g('day'),s=new Date(t).toISOString().slice(0,10);
+      if(md==='1/1'||md==='8/15'){const n=md==='1/1'?'설날':'추석';put(add(s,-1),n+' 연휴',1);put(s,n,1);put(add(s,1),n+' 연휴',1)}
+      if(md==='4/8')put(s,'부처님오신날',2);
+    }
+  }catch(e){}
+  base.sort((p,q)=>p[0]<q[0]?-1:1);
+  const h={},subs=[];
+  for(const[d,n,r]of base){
+    const w=dow(d),clash=d in h;
+    if(clash)h[d]+=' · '+n;else h[d]=n;
+    if(r&&(w===0||(r===2&&w===6)||(clash&&w!==6)))subs.push(d);
+  }
+  for(const d of subs){let t=add(d,1);while(t in h||dow(t)===0||dow(t)===6)t=add(t,1);h[t]='대체공휴일'}
+  return hc[y]=h;
+}
+function sum(rows,today){
+  let full=0,frac=0,used=0;
+  for(const r of rows)for(const k of r.kinds){const v=K[k].v;if(v===1)full++;else frac+=v;if(r.d<=today)used+=v}
+  const all=full+frac;
+  return{full,frac,used,plan:all-used,left:TOTAL-all,split:BASE-frac-Math.max(0,full-SUMMER)};
+}
+// 날짜를 눌렀을 때 그날의 새 기록
+function toggle(kinds,k){
+  if(kinds.includes(k))return kinds.filter(x=>x!==k);
+  if(k==='연차')return[k];
+  return[...kinds.filter(x=>K[x].s&&K[x].s!==K[k].s),k].sort((p,q)=>K[p].at[0]-K[q].at[0]);
+}
+/*END*/
+
+const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const $=i=>document.getElementById(i), fmt=n=>String(+n.toFixed(2));
+const today=()=>{const t=new Date();return ds(t.getFullYear(),t.getMonth()+1,t.getDate())};
+const say=s=>{const[,m,d]=s.split('-').map(Number);return`${m}월 ${d}일 (${'일월화수목금토'[dow(s)]})`};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const nowYm=()=>{const t=today().slice(0,7);return t<START?START:t};
+let L=new Map(),R=new Map(),ready=false,ym=nowYm(),undoFn=null,tt;
+let who=NAMES[store.get('who')]?store.get('who'):'a',kind=K[store.get('kind')]?store.get('kind'):'연차';
+const q={};
+let tab=store.get('tab')==='leave'?'leave':'ride';
+const year=()=>ym.slice(0,4), rowsOf=(w,y)=>[...L.values()].filter(r=>r.w===w&&r.d.startsWith(y));
+const kindsOf=(d,w)=>L.get(d+'_'+w)?.kinds||[];
+
+$('who').innerHTML=Object.keys(NAMES).map(w=>`<button id="w-${w}" data-w="${w}"><span class="nm" id="m-${w}"></span><span class="num"><span id="n-${w}" style="display:inline">–</span><small>개</small></span><span class="bar"><i id="u-${w}"></i><i id="p-${w}"></i></span><span class="sub" id="s-${w}">&nbsp;</span></button>`).join('');
+$('kinds').innerHTML=Object.keys(K).map(k=>`<button data-k="${k}">${k}<small>${K[k].v}</small></button>`).join('');
+
+function toast(msg,fn){
+  clearTimeout(tt);undoFn=fn||null;$('undo').hidden=!fn;$('toast').firstElementChild.textContent=msg;$('toast').hidden=false;
+  tt=setTimeout(()=>$('toast').hidden=true,fn?6000:4500);
+}
+function build(){
+  const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate(),lead=new Date(y,m-1,1).getDay(),h=holidays(y);
+  $('mt').textContent=`${y}년 ${m}월`;
+  let s='<i></i>'.repeat(lead);
+  for(let d=1;d<=n;d++){
+    const id=ds(y,m,d),w=dow(id),hn=h[id];
+    s+=`<button data-d="${id}" class="${w===0?'sun ':''}${hn?'h ':''}${hn||w===0||w===6?'x':''}"><span class="n"><b>${d}</b></span>${hn?`<span class="hn">${hn.replace('대체공휴일','대체휴일').replace('부처님오신날','부처님').split(' ')[0]}</span>`:''}<span class="ms"></span></button>`;
+  }
+  $('cal').innerHTML=s+'<i></i>'.repeat((7-(lead+n)%7)%7);
+  paint();
+}
+function paint(){
+  const y=year(),t=today(),h=holidays(+y);
+  document.body.dataset.who=who;
+  for(const w in NAMES){
+    const s=sum(rowsOf(w,y),t);
+    $('m-'+w).textContent=NAMES[w]+' 남은 연차';
+    $('w-'+w).setAttribute('aria-pressed',w===who);
+    $('n-'+w).textContent=ready?fmt(s.left):'–';
+    $('u-'+w).style.width=s.used/TOTAL*100+'%';$('p-'+w).style.width=s.plan/TOTAL*100+'%';
+    $('s-'+w).textContent=ready?`사용 ${fmt(s.used)} · 예정 ${fmt(s.plan)}`:'\u00a0';
+  }
+  for(const b of $('kinds').children)b.setAttribute('aria-pressed',b.dataset.k===kind);
+  let both=0;
+  for(const r of L.values())if(r.w==='a'&&r.d.startsWith(y)&&L.has(r.d+'_b'))both++;
+  for(const b of $('cal').querySelectorAll('button')){
+    const d=b.dataset.d;let s='',lab=say(d)+(h[d]?', '+h[d]:'');
+    for(const w in NAMES){
+      const ks=kindsOf(d,w);if(!ks.length)continue;
+      lab+=`, ${NAMES[w]} ${ks.join(' ')}`;
+      s+=`<span class="m ${w}">${ks.length>1?'전·후':SHORT[ks[0]]}<u>${ks.map(k=>`<s style="left:${K[k].at[0]}%;width:${K[k].at[1]}%"></s>`).join('')}</u></span>`;
+    }
+    const box=b.querySelector('.ms');if(box.innerHTML!==s){box.innerHTML=s;box.style.cssText='display:grid;gap:2px'}
+    b.classList.toggle('both',kindsOf(d,'a').length>0&&kindsOf(d,'b').length>0);
+    b.classList.toggle('now',d===t);b.setAttribute('aria-label',lab);
+  }
+  const rows=[...L.values()].filter(r=>r.d.startsWith(y)).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.w<q.w?-1:1);
+  const li=a=>`<ul>${a.map(r=>`<li><span>${say(r.d)}</span><b class="${r.w}">${esc(NAMES[r.w])}</b><span>${r.kinds.join(', ')}</span><button data-x="${r.d}_${r.w}" aria-label="${say(r.d)} ${esc(NAMES[r.w])} 기록 지우기">지우기</button></li>`).join('')}</ul>`;
+  const none=x=>`<p class="none">${x}</p>`;
+  const f=rows.filter(r=>r.d>t),g=rows.filter(r=>r.d<=t).reverse();
+  $('lt').textContent=y+'년 기록';
+  $('ls').textContent=both?`같은 날 쉬는 날이 ${both}일 있어요. 달력에 노란색으로 보여요.`:`한 사람당 1년에 ${TOTAL}개, 해가 바뀌면 새로 시작해요.`;
+  $('lp').innerHTML=f.length?li(f):none('아직 예정된 연차가 없어요.');
+  $('lu').innerHTML=g.length?li(g):none('아직 사용한 연차가 없어요.');
+}
+function write(path,val){
+  put(path,val);take();
+  q[path]=(q[path]||Promise.resolve()).then(async()=>{
+    const r=await fetch(`${base}/${path}.json`,val===null?{method:'DELETE'}:{method:'PUT',body:JSON.stringify(val)});
+    if(!r.ok)throw r.status;
+  }).catch(e=>{
+    toast(e===401||e===403?'저장이 막혀 있어요. Firebase 규칙을 확인해 주세요.':'저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    connect();
+  });
+}
+const save=(d,w,kinds)=>write(`leaves/${d}_${w}`,kinds.length?{d,w,kinds}:null);
+
+// ---- 등하원: 하루에 등원(in), 하원(out) 두 칸. 값은 a, b, ab(같이) ----
+const SLOT={in:'등원',out:'하원'},VAL=['a','b','ab'];
+const vname=v=>v==='ab'?'같이':NAMES[v]||'미정';
+const isRest=d=>dow(d)%6===0||!!holidays(+d.slice(0,4))[d];
+const monday=d=>add(d,-((dow(d)+6)%7));
+const workday=d=>{while(isRest(d))d=add(d,1);return d};
+let wk=monday(workday(today()));
+const ride=(d,k)=>R.get(d)?.[k]||'';
+const setRide=(d,k,v)=>write(`rides/${d}/${k}`,v||null);
+function buildWeek(){
+  const e=add(wk,4),f=x=>{const[,m,d]=x.split('-').map(Number);return[m,d]},[m1,d1]=f(wk),[m2,d2]=f(e);
+  $('wt').textContent=`${m1}월 ${d1}일~${m1===m2?'':m2+'월 '}${d2}일`;
+  $('wk').innerHTML=[0,1,2,3,4].map(i=>{
+    const d=add(wk,i),h=holidays(+d.slice(0,4))[d];
+    if(h)return`<li><div class="dt rest"><span>${say(d)}</span><i>${h}, 쉬는 날</i></div></li>`;
+    return`<li data-d="${d}"><div class="dt"><span class="dl">${say(d)}</span><span class="lv" style="display:contents"></span></div>${Object.keys(SLOT).map(k=>`<fieldset><legend>${SLOT[k]}</legend>${VAL.map(v=>`<button data-s="${k}" data-v="${v}"></button>`).join('')}</fieldset>`).join('')}</li>`}).join('');
+  paintWeek();
+}
+function paintWeek(){
+  const t=today(),n=workday(t);
+  $('day').innerHTML=`<p>${n===t?'오늘':'다음 등원일'} ${say(n)}</p>`+Object.keys(SLOT).map(k=>{const v=ride(n,k);return`<div class="${v}"><span>${SLOT[k]}</span><span class="num">${ready?esc(vname(v)):'–'}</span></div>`}).join('');
+  for(const li of $('wk').querySelectorAll('li[data-d]')){
+    const d=li.dataset.d;
+    li.querySelector('.dl').classList.toggle('now',d===t);
+    li.querySelector('.lv').innerHTML=Object.keys(NAMES).filter(w=>kindsOf(d,w).length).map(w=>`<em class="${w}">${esc(NAMES[w])} ${kindsOf(d,w).join(', ')}</em>`).join('');
+    for(const b of li.querySelectorAll('button')){
+      const{s:k,v}=b.dataset;b.textContent=vname(v);b.setAttribute('aria-pressed',ride(d,k)===v);b.setAttribute('aria-label',`${say(d)} ${SLOT[k]} ${vname(v)}`);
+    }
+  }
+}
+function show(t){
+  tab=t;store.set('tab',t);
+  $('v-ride').hidden=t!=='ride';$('v-leave').hidden=t!=='leave';
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===t);
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+$('wk').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(!ready)return toast('기록을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');
+  const d=b.closest('li').dataset.d,{s:k,v}=b.dataset;setRide(d,k,ride(d,k)===v?'':v);
+});
+$('same').addEventListener('click',()=>{
+  if(!ready)return;
+  const done=[];
+  for(let i=0;i<5;i++){const d=add(wk,i),p=add(d,-7);if(isRest(d))continue;for(const k in SLOT)if(!ride(d,k)&&ride(p,k))done.push([d,k,ride(p,k)])}
+  if(!done.length)return toast('채울 칸이 없어요. 지난주 기록이 없거나 이번 주가 이미 정해져 있어요.');
+  for(const x of done)setRide(...x);
+  toast(`비어 있던 ${done.length}칸을 채웠어요.`,()=>{for(const[d,k]of done)setRide(d,k,'');toast('되돌렸어요.')});
+});
+$('wp').addEventListener('click',()=>{wk=add(wk,-7);buildWeek()});$('wn').addEventListener('click',()=>{wk=add(wk,7);buildWeek()});
+$('wnow').addEventListener('click',()=>{wk=monday(workday(today()));buildWeek()});
+
+function change(d,w,next,msg){
+  const old=kindsOf(d,w);save(d,w,next);
+  toast(msg,()=>{save(d,w,old);toast('되돌렸어요.')});
+}
+function tap(d){
+  if(!ready)return toast('기록을 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.');
+  const old=kindsOf(d,who),h=holidays(+d.slice(0,4))[d],w=dow(d),nm=NAMES[who];
+  const next=toggle(old,kind),gone=next.length<old.length&&!next.includes(kind);
+  if(!gone){
+    if(h)return toast(`${say(d)}은 쉬는 날이에요 (${h}). 연차가 필요 없어요.`);
+    if(w===0||w===6)return toast('주말에는 연차가 필요 없어요.');
+    const y=d.slice(0,4),rest=rowsOf(who,y).filter(r=>r.d!==d),s=sum([...rest,{d,kinds:next}],today());
+    if(s.left<0)return toast(`${nm}님의 ${y}년 연차 ${TOTAL}개를 넘어요. 남은 개수는 ${fmt(sum(rowsOf(who,y),today()).left)}개예요.`);
+    if(s.split<0)return toast('남은 연차는 하계휴가 몫이라 하루 단위 ‘연차’로만 쓸 수 있어요.');
+  }
+  change(d,who,next,`${nm} ${say(d)} ${kind} ${gone?'취소':'등록'}`);
+}
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){who=b.dataset.w;store.set('who',who);paint()}});
+$('kinds').addEventListener('click',e=>{const b=e.target.closest('button');if(b){kind=b.dataset.k;store.set('kind',kind);paint()}});
+$('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tap(b.dataset.d)});
+document.querySelector('.cols').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b&&ready){const[d,w]=b.dataset.x.split('_');change(d,w,[],`${NAMES[w]} ${say(d)} 기록을 지웠어요.`)}});
+$('undo').addEventListener('click',()=>undoFn?.());
+const go=n=>{const[y,m]=ym.split('-').map(Number),t=new Date(y,m-1+n,1);const v=t.getFullYear()+'-'+p2(t.getMonth()+1);if(v<START)return toast('2027년 1월부터 기록해요.');ym=v;build()};
+$('pv').addEventListener('click',()=>go(-1));$('nx').addEventListener('click',()=>go(1));
+$('now').addEventListener('click',()=>{ym=nowYm();build()});
+
+// ---- 연결: 링크의 # 뒤에 데이터베이스 주소와 비밀 열쇠가 들어 있어요 ----
+const LINK=/^#?([a-z0-9-]+(?:\.[a-z0-9-]+)?\.(?:firebaseio\.com|firebasedatabase\.app))\/([A-Za-z0-9]{24,64})$/;
+let base='',es=null,data={},retry=0,slow=0;
+function take(){
+  const v=data&&typeof data==='object'?data:{};
+  for(const w in NAMES)if(typeof v.names?.[w]==='string'&&v.names[w])NAMES[w]=v.names[w].slice(0,8);
+  const m=new Map();
+  for(const x of Object.values(v.leaves||{})){
+    const ks=Array.isArray(x?.kinds)?x.kinds.filter(k=>Object.hasOwn(K,k)):[];
+    if(/^\d{4}-\d\d-\d\d$/.test(x?.d)&&Object.hasOwn(NAMES,x.w)&&ks.length)m.set(x.d+'_'+x.w,{d:x.d,w:x.w,kinds:ks});
+  }
+  const rm=new Map();
+  for(const[d,x]of Object.entries(v.rides||{})){
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||!x||typeof x!=='object')continue;
+    const o={};for(const k in SLOT)if(VAL.includes(x[k]))o[k]=x[k];
+    rm.set(d,o);
+  }
+  L=m;R=rm;ready=true;paint();paintWeek();
+}
+function put(path,val,merge){
+  const ks=path.split('/').filter(Boolean);
+  if(!ks.length){data=merge?{...data,...val}:val||{};return}
+  if(!data||typeof data!=='object')data={};
+  let o=data;for(const k of ks.slice(0,-1))o=o[k]=o[k]&&typeof o[k]==='object'?o[k]:{};
+  const k=ks.at(-1);
+  if(merge)o[k]={...o[k],...val};else if(val===null)delete o[k];else o[k]=val;
+}
+function connect(){
+  clearTimeout(retry);clearTimeout(slow);es?.close();
+  slow=setTimeout(()=>$('st').textContent='연결이 늦어지고 있어요',10000);
+  const me=es=new EventSource(base+'.json');
+  const on=merge=>e=>{if(me!==es)return;const m=JSON.parse(e.data);put(m.path,m.data,merge);clearTimeout(slow);$('st').textContent='둘이 함께 보는 중';take()};
+  me.addEventListener('put',on(false));me.addEventListener('patch',on(true));
+  me.addEventListener('cancel',()=>{if(me===es){me.close();$('st').textContent='접근이 막혀 있어요'}});
+  me.onerror=()=>{if(me!==es)return;clearTimeout(slow);$('st').textContent='다시 연결하는 중';if(me.readyState===2)retry=setTimeout(connect,5000)};
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&base){paint();paintWeek();connect()}});
+addEventListener('online',()=>base&&connect());
+
+const pageUrl=()=>location.origin+location.pathname;
+async function copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){return false}}
+function start(link){
+  const m=LINK.exec(link);base=`https://${m[1]}/rooms/${m[2]}`;
+  store.set('link',m[1]+'/'+m[2]);
+  $('setup').hidden=true;$('app').hidden=false;show(tab);build();buildWeek();connect();
+}
+$('share').addEventListener('click',async()=>{
+  const url=pageUrl()+'#'+store.get('link');
+  if(navigator.share)try{return await navigator.share({title:'우리 연차',url})}catch(e){if(e.name==='AbortError')return}
+  toast(await copy(url)?'링크를 복사했어요. 메신저에 붙여넣어 보내세요.':'주소창의 주소를 길게 눌러 복사해 주세요.');
+});
+$('cprules').addEventListener('click',async()=>{$('cprules').textContent=await copy($('rules').textContent)?'복사했어요':'위 내용을 길게 눌러 복사해 주세요'});
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();$('err').textContent='';
+  const host=$('f-db').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'').toLowerCase();
+  const key=[...crypto.getRandomValues(new Uint8Array(32))].map(b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
+  if(!LINK.test(host+'/'+key))return $('err').textContent='주소가 firebaseio.com 또는 firebasedatabase.app으로 끝나는지 확인해 주세요.';
+  $('f-go').disabled=true;
+  try{
+    const r=await fetch(`https://${host}/rooms/${key}/names.json`,{method:'PUT',body:JSON.stringify({a:$('f-a').value.trim(),b:$('f-b').value.trim()})});
+    if(r.ok){history.replaceState(null,'','#'+host+'/'+key);start(host+'/'+key);toast('다 됐어요. 연차 화면 맨 아래에서 링크를 보낼 수 있어요.')}
+    else $('err').textContent=r.status===401||r.status===403?'규칙이 아직 적용되지 않았어요. 위 규칙을 붙여넣고 게시했는지 확인해 주세요.':'데이터베이스를 찾지 못했어요. 주소를 다시 확인해 주세요.';
+  }catch(x){$('err').textContent='연결하지 못했어요. 주소와 인터넷 연결을 확인해 주세요.'}
+  $('f-go').disabled=false;
+});
+addEventListener('hashchange',()=>{if(LINK.test(location.hash))location.reload()});
+{
+  const h=LINK.test(location.hash)?location.hash:'',v=store.get('link')||'';
+  if(h)start(h);
+  else if(LINK.test(v)){history.replaceState(null,'','#'+v);start(v)}
+  else $('setup').hidden=false;
+}
+}
+</script>
+</body>
+</html>
