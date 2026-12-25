@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Gothic+A1:wght@500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10151d);--ink:light-dark(#16202e,#edf1f7);--soft:light-dark(#5a6675,#a3afbf);--line:light-dark(#dfe5ec,#2a3442);--off:light-dark(#f4f6f9,#171e29);--red:light-dark(#cf2436,#ff8088);--sun:light-dark(#ffe98a,#574a12);--a:#1d5fd1;--ai:#fff;--b:#ff9a3d;--bi:#2b1400;--at:light-dark(#d9e6ff,#1c3a70);--bt:light-dark(#ffe3c8,#6b3a0c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10151d);--ink:light-dark(#16202e,#edf1f7);--soft:light-dark(#5a6675,#a3afbf);--line:light-dark(#dfe5ec,#2a3442);--off:light-dark(#f4f6f9,#171e29);--red:light-dark(#cf2436,#ff8088);--sun:light-dark(#ffe98a,#574a12);--a:#1d5fd1;--ai:#fff;--b:#ff9a3d;--bi:#2b1400;--ar:#174ca8;--br:#ffb066;--at:light-dark(#d9e6ff,#1c3a70);--bt:light-dark(#ffe3c8,#6b3a0c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Gothic A1","Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;word-break:keep-all}
@@ -131,27 +131,39 @@ h1,h2,.num{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;line-he
 .nav{display:flex;align-items:center;gap:4px;padding-block:12px 6px}
 .nav h2{font-size:28px;flex:1}
 .nav button{min-width:44px;height:44px;border-radius:8px;font-weight:700}
-@media(hover:hover){.nav button:hover,.cal button:hover{background:var(--off)}}
+@media(hover:hover){.nav button:hover,.cal button:not(.both):hover{background:var(--off)}}
 .nav svg{width:22px;display:block;margin:auto}
-.dow,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow,.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .dow span{text-align:center;font-size:13px;color:var(--soft);padding-block:4px}
 .dow span:first-child{color:var(--red)}
 .calw{padding-inline:max(0px,min(16px,calc((100vw - 480px)/2)))}
 .cal{border-top:1px solid var(--line)}
-.cal button,.cal>i{min-height:78px;border-bottom:1px solid var(--line)}
-.cal button{display:flex;flex-direction:column;align-items:stretch;gap:2px;padding:4px 2px 3px;text-align:center}
+.week{grid-template-rows:28px auto auto auto minmax(6px,1fr);min-height:84px;border-bottom:1px solid var(--line)}
+.week.hol{grid-template-rows:42px auto auto auto minmax(6px,1fr)}
+.cal button{grid-row:1/-1;display:flex;flex-direction:column;padding:4px 1px 0;text-align:center}
 .cal .x{background:var(--off);color:var(--soft)}
 .cal .h .n,.cal .sun .n{color:var(--red)}
 .cal .both{background:var(--sun)}
-.cal .n{font-size:15px;line-height:22px;display:flex;justify-content:center;gap:4px}
-.cal .now .n b{background:var(--ink);color:var(--bg);border-radius:11px;min-width:26px}
+.cal .n{font-size:15px;line-height:22px;display:block}
+.cal .now .n b{display:inline-block;background:var(--ink);color:var(--bg);border-radius:11px;min-width:26px}
 .cal .hn{font-size:12px;line-height:14px;letter-spacing:-.06em;color:var(--red);white-space:nowrap;overflow:hidden}
-.m{display:block;font-size:13px;line-height:17px;letter-spacing:-.06em;font-weight:700;border-radius:3px;overflow:hidden;white-space:nowrap;background:var(--at)}
-.m.b{background:var(--bt)}
-.m u{display:block;height:4px;position:relative;text-decoration:none}
-.m s{position:absolute;inset-block:0;background:light-dark(var(--a),#78a8ff)}
-.m.b s{background:var(--b)}
-@media(min-width:700px){.cal button,.cal>i{min-height:92px}.cal button{padding-inline:5px}.m,.cal .hn{letter-spacing:0}}
+.ov{display:contents}.ov>*{pointer-events:none;z-index:1}
+.m{margin:0 2px 3px;padding:2px 1px;border-radius:5px;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;column-gap:4px;font-size:12px;line-height:15px;letter-spacing:-.05em;font-weight:700;white-space:nowrap;overflow:hidden}
+.m.a{background:var(--a);color:var(--ai);grid-row:2}.m.b{background:var(--b);color:var(--bi);grid-row:3}
+.m.long{justify-content:flex-start;padding-left:7px;min-height:24px;font-size:13px;letter-spacing:0}
+.m.pre{margin-left:0;border-start-start-radius:0;border-end-start-radius:0}.m.post{margin-right:0;border-start-end-radius:0;border-end-end-radius:0}
+.m.part{background:var(--at);color:var(--ink);padding-bottom:6px;position:relative}.m.b.part{background:var(--bt)}
+.m.part s{position:absolute;bottom:0;height:4px;background:light-dark(var(--a),#78a8ff)}.m.b.part s{background:var(--b)}
+.rd{grid-row:4;margin:0 2px 3px;display:grid;gap:2px;align-content:start}
+.rd span{font-size:12px;line-height:17px;letter-spacing:-.05em;border-radius:4px;text-align:center;white-space:nowrap;overflow:hidden;color:var(--ink);background:var(--at)}
+.rd .b{background:var(--bt)}.rd .ab{background:linear-gradient(90deg,var(--at) 50%,var(--bt) 50%)}
+.rd em{font-style:normal;font-weight:500}.rd b{font-weight:700}
+.wide{display:none}
+@media(min-width:700px){.week{min-height:104px}.m,.rd span{font-size:13px;letter-spacing:0}.m{margin-inline:4px}.rd{margin-inline:4px}.wide{display:inline}.slim{display:none}}
+.names{margin-top:28px;border-top:1px solid var(--line);padding-top:6px}.names summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.names form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:460px}.names label{font-size:14px;font-weight:700}
+.names input{width:100%;height:48px;font:inherit;font-size:16px;padding-inline:12px;border:2px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.names .btn{grid-column:1/-1}
 </style>
 <main>
 <div class="w nav"><h2 id="mt" aria-live="polite"></h2><button id="now">오늘</button>
@@ -176,6 +188,7 @@ h1,h2,.num{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;line-he
 </style>
 <section class="w log"><h2 id="lt"></h2><p id="ls"></p><div class="cols"><div><h3>예정</h3><div id="lp"></div></div><div><h3>사용함</h3><div id="lu"></div></div></div>
 <p style="margin-top:32px"><button class="btn" id="share">달력 링크 보내기</button></p>
+<details class="names"><summary>이름 바꾸기</summary><form id="nform"><label for="e-a">파란색<input id="e-a" maxlength="8" autocomplete="off" required></label><label for="e-b">주황색<input id="e-b" maxlength="8" autocomplete="off" required></label><button class="btn sub">이름 저장</button></form></details>
 <p>링크를 가진 사람은 로그인 없이 보고 고칠 수 있어요. 둘만 간직해 주세요.</p></section>
 </main>
 </div>
@@ -188,7 +201,6 @@ h1,h2,.num{font-family:"Do Hyeon","Gothic A1",sans-serif;font-weight:400;line-he
 const NAMES={a:'나',b:'배우자'}, START='2027-01', BASE=12, SUMMER=4, TOTAL=BASE+SUMMER;
 // 양: 며칠치인지, 칸: 하루 막대에서 [시작%, 너비%], 쪽: 오전/오후
 const K={'연차':{v:1,at:[0,100],s:''},'전반차':{v:.5,at:[0,50],s:'전'},'후반차':{v:.5,at:[50,50],s:'후'},'전반반차':{v:.25,at:[0,25],s:'전'},'후반반차':{v:.25,at:[75,25],s:'후'}};
-const SHORT={'연차':'연차','전반차':'전반','후반차':'후반','전반반차':'전반반','후반반차':'후반반'};
 
 /*LOGIC*/
 const p2=n=>String(n).padStart(2,'0'), ds=(y,m,d)=>`${y}-${p2(m)}-${p2(d)}`;
@@ -243,7 +255,8 @@ let L=new Map(),R=new Map(),ready=false,ym=nowYm(),undoFn=null,tt;
 let who=NAMES[store.get('who')]?store.get('who'):'a',kind=K[store.get('kind')]?store.get('kind'):'연차';
 const q={};
 let tab=store.get('tab')==='leave'?'leave':'ride';
-const year=()=>ym.slice(0,4), rowsOf=(w,y)=>[...L.values()].filter(r=>r.w===w&&r.d.startsWith(y));
+const LEAVE_FROM=START+'-01', FIRST='2026-12';
+const year=()=>(ym<START?START:ym).slice(0,4), rowsOf=(w,y)=>[...L.values()].filter(r=>r.w===w&&r.d.startsWith(y));
 const kindsOf=(d,w)=>L.get(d+'_'+w)?.kinds||[];
 
 $('who').innerHTML=Object.keys(NAMES).map(w=>`<button id="w-${w}" data-w="${w}"><span class="nm" id="m-${w}"></span><span class="num"><span id="n-${w}" style="display:inline">–</span><small>개</small></span><span class="bar"><i id="u-${w}"></i><i id="p-${w}"></i></span><span class="sub" id="s-${w}">&nbsp;</span></button>`).join('');
@@ -256,16 +269,55 @@ function toast(msg,fn){
 function build(){
   const[y,m]=ym.split('-').map(Number),n=new Date(y,m,0).getDate(),lead=new Date(y,m-1,1).getDay(),h=holidays(y);
   $('mt').textContent=`${y}년 ${m}월`;
-  let s='<i></i>'.repeat(lead);
-  for(let d=1;d<=n;d++){
-    const id=ds(y,m,d),w=dow(id),hn=h[id];
-    s+=`<button data-d="${id}" class="${w===0?'sun ':''}${hn?'h ':''}${hn||w===0||w===6?'x':''}"><span class="n"><b>${d}</b></span>${hn?`<span class="hn">${hn.replace('대체공휴일','대체휴일').replace('부처님오신날','부처님').split(' ')[0]}</span>`:''}<span class="ms"></span></button>`;
+  let s='';
+  for(let a=1-lead;a<=n;a+=7){
+    const hol=[0,1,2,3,4,5,6].some(c=>a+c>0&&a+c<=n&&h[ds(y,m,a+c)]);
+    s+=`<div class="week${hol?' hol':''}">`;
+    for(let c=0;c<7;c++){
+      const d=a+c;if(d<1||d>n)continue;
+      const id=ds(y,m,d),hn=h[id];
+      s+=`<button data-d="${id}" style="grid-column:${c+1}" class="${c===0?'sun ':''}${hn?'h ':''}${hn||c===0||c===6?'x':''}"><span class="n"><b>${d}</b></span>${hn?`<span class="hn">${hn.replace('대체공휴일','대체휴일').replace('부처님오신날','부처님').split(' ')[0]}</span>`:''}</button>`;
+    }
+    s+='<div class="ov"></div></div>';
   }
-  $('cal').innerHTML=s+'<i></i>'.repeat((7-(lead+n)%7)%7);
+  $('cal').innerHTML=s;
   paint();
 }
+// 이어 쓴 연차: 사이에 낀 주말과 공휴일은 건너서 잇고, 쓴 날수만 세요
+const full=(d,w)=>kindsOf(d,w).includes('연차');
+const rest=d=>dow(d)%6===0||!!holidays(+d.slice(0,4))[d];
+const step=(d,n)=>{do d=add(d,n);while(rest(d));return d};
+const cover=(d,w)=>full(d,w)||(rest(d)&&full(step(d,-1),w)&&full(step(d,1),w));
+function runDays(d,w){
+  let a=full(d,w)?d:step(d,1),n=1;
+  for(let x=step(a,-1);full(x,w);x=step(x,-1))n++;
+  for(let x=step(a,1);full(x,w);x=step(x,1))n++;
+  return n;
+}
+const slim=n=>/^[가-힣]{3}$/.test(n)?n.slice(1):n.slice(0,3);
+function overlay(days){
+  let s='';
+  for(const w in NAMES){
+    for(let i=0;i<days.length;i++){
+      const{d,c}=days[i],ks=kindsOf(d,w);
+      if(cover(d,w)){
+        let k=i;while(k+1<days.length&&cover(days[k+1].d,w))k++;
+        const len=k-i+1,n=runDays(d,w),bg=days.slice(i,k+1).map((x,z)=>`var(--${w}${rest(x.d)?'r':''}) ${z/len*100}% ${(z+1)/len*100}%`).join(',');
+        s+=`<span class="m ${w}${len>1?' long':''}${cover(add(d,-1),w)?' pre':''}${cover(add(days[k].d,1),w)?' post':''}" style="grid-column:${c}/span ${len};background:linear-gradient(90deg,${bg})"><b>${esc(NAMES[w])}</b><span>연차${n>1&&len>1?` ${n}일`:''}</span></span>`;
+        i=k;
+      }else if(ks.length){
+        s+=`<span class="m ${w} part" style="grid-column:${c}"><b>${esc(NAMES[w])}</b>${ks.map(x=>`<span>${x}</span><s style="left:${K[x].at[0]}%;width:${K[x].at[1]}%"></s>`).join('')}</span>`;
+      }
+    }
+  }
+  for(const{d,c}of days){
+    const t=Object.keys(SLOT).filter(k=>ride(d,k)).map(k=>{const v=ride(d,k),n=vname(v);return`<span class="${v}"><em>${SLOT[k][0]}<i class="wide" style="font-style:normal">원</i></em> <b><i class="slim" style="font-style:normal">${esc(v==='ab'?n:slim(n))}</i><i class="wide" style="font-style:normal">${esc(n)}</i></b></span>`}).join('');
+    if(t)s+=`<div class="rd" style="grid-column:${c}">${t}</div>`;
+  }
+  return s;
+}
 function paint(){
-  const y=year(),t=today(),h=holidays(+y);
+  const y=year(),t=today(),h=holidays(+ym.slice(0,4));
   document.body.dataset.who=who;
   for(const w in NAMES){
     const s=sum(rowsOf(w,y),t);
@@ -279,15 +331,15 @@ function paint(){
   let both=0;
   for(const r of L.values())if(r.w==='a'&&r.d.startsWith(y)&&L.has(r.d+'_b'))both++;
   for(const b of $('cal').querySelectorAll('button')){
-    const d=b.dataset.d;let s='',lab=say(d)+(h[d]?', '+h[d]:'');
-    for(const w in NAMES){
-      const ks=kindsOf(d,w);if(!ks.length)continue;
-      lab+=`, ${NAMES[w]} ${ks.join(' ')}`;
-      s+=`<span class="m ${w}">${ks.length>1?'전·후':SHORT[ks[0]]}<u>${ks.map(k=>`<s style="left:${K[k].at[0]}%;width:${K[k].at[1]}%"></s>`).join('')}</u></span>`;
-    }
-    const box=b.querySelector('.ms');if(box.innerHTML!==s){box.innerHTML=s;box.style.cssText='display:grid;gap:2px'}
+    const d=b.dataset.d;let lab=say(d)+(h[d]?', '+h[d]:'');
+    for(const w in NAMES)if(kindsOf(d,w).length)lab+=`, ${NAMES[w]} ${kindsOf(d,w).join(' ')}`;
+    for(const k in SLOT)if(ride(d,k))lab+=`, ${SLOT[k]} ${vname(ride(d,k))}`;
     b.classList.toggle('both',kindsOf(d,'a').length>0&&kindsOf(d,'b').length>0);
     b.classList.toggle('now',d===t);b.setAttribute('aria-label',lab);
+  }
+  for(const g of $('cal').children){
+    const o=g.lastElementChild,x=overlay([...g.querySelectorAll('button')].map(b=>({d:b.dataset.d,c:+b.style.gridColumnStart})));
+    if(o._x!==x){o.innerHTML=x;o._x=x}
   }
   const rows=[...L.values()].filter(r=>r.d.startsWith(y)).sort((p,q)=>p.d<q.d?-1:p.d>q.d?1:p.w<q.w?-1:1);
   const li=a=>`<ul>${a.map(r=>`<li><span>${say(r.d)}</span><b class="${r.w}">${esc(NAMES[r.w])}</b><span>${r.kinds.join(', ')}</span><button data-x="${r.d}_${r.w}" aria-label="${say(r.d)} ${esc(NAMES[r.w])} 기록 지우기">지우기</button></li>`).join('')}</ul>`;
@@ -371,6 +423,7 @@ function tap(d){
   const old=kindsOf(d,who),h=holidays(+d.slice(0,4))[d],w=dow(d),nm=NAMES[who];
   const next=toggle(old,kind),gone=next.length<old.length&&!next.includes(kind);
   if(!gone){
+    if(d<LEAVE_FROM)return toast('연차는 2027년 1월부터 기록해요.');
     if(h)return toast(`${say(d)}은 쉬는 날이에요 (${h}). 연차가 필요 없어요.`);
     if(w===0||w===6)return toast('주말에는 연차가 필요 없어요.');
     const y=d.slice(0,4),rest=rowsOf(who,y).filter(r=>r.d!==d),s=sum([...rest,{d,kinds:next}],today());
@@ -384,7 +437,7 @@ $('kinds').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 $('cal').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tap(b.dataset.d)});
 document.querySelector('.cols').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b&&ready){const[d,w]=b.dataset.x.split('_');change(d,w,[],`${NAMES[w]} ${say(d)} 기록을 지웠어요.`)}});
 $('undo').addEventListener('click',()=>undoFn?.());
-const go=n=>{const[y,m]=ym.split('-').map(Number),t=new Date(y,m-1+n,1);const v=t.getFullYear()+'-'+p2(t.getMonth()+1);if(v<START)return toast('2027년 1월부터 기록해요.');ym=v;build()};
+const go=n=>{const[y,m]=ym.split('-').map(Number),t=new Date(y,m-1+n,1);const v=t.getFullYear()+'-'+p2(t.getMonth()+1);if(v<FIRST)return toast('2026년 12월부터 볼 수 있어요.');ym=v;build()};
 $('pv').addEventListener('click',()=>go(-1));$('nx').addEventListener('click',()=>go(1));
 $('now').addEventListener('click',()=>{ym=nowYm();build()});
 
@@ -434,6 +487,12 @@ function start(link){
   store.set('link',m[1]+'/'+m[2]);
   $('setup').hidden=true;$('app').hidden=false;show(tab);build();buildWeek();connect();
 }
+$('nform').previousElementSibling.addEventListener('click',()=>{for(const w in NAMES)$('e-'+w).value=NAMES[w]});
+$('nform').addEventListener('submit',e=>{
+  e.preventDefault();const v={a:$('e-a').value.trim(),b:$('e-b').value.trim()};
+  if(!ready||!v.a||!v.b)return toast('두 이름을 모두 적어 주세요.');
+  write('names',v);toast('이름을 바꿨어요.');
+});
 $('share').addEventListener('click',async()=>{
   const url=pageUrl()+'#'+store.get('link');
   if(navigator.share)try{return await navigator.share({title:'우리 연차',url})}catch(e){if(e.name==='AbortError')return}
